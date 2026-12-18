@@ -11,12 +11,12 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
 <style>
-:root{color-scheme:light dark;
+:root{color-scheme:light;
 --bg:light-dark(#ffffff,#131517);--soft:light-dark(#f5f5f4,#1b1e21);--card:light-dark(#ffffff,#181b1e);
 --ink:light-dark(#1d2125,#e6e8ea);--mut:light-dark(#6a7076,#979ea5);--line:light-dark(#e4e4e2,#2c3035);
 --acc:light-dark(#6e4a2f,#c9a27e);--acc-bg:light-dark(#f3ece6,#2a221c);
 --m:light-dark(#4d6c96,#8aa6cc);--f:light-dark(#a35a74,#d38fa8);--ok:light-dark(#3b6e52,#7fbf98);--bad:light-dark(#a33a3a,#e08a8a)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root,:root[data-theme=dark]{color-scheme:light}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip;padding-bottom:72px}
 button,input,select,textarea{font:inherit;color:inherit}
