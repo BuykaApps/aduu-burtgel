@@ -267,7 +267,7 @@ async function startLocal(note) {
     S.canPhoto = true;
   } catch (e) { note = 'Энэ хөтөч өгөгдөл хадгалах боломжгүй байна. Хуудсыг хаавал бүртгэл алга болно.'; }
   S.loaded = true;
-  setBanner(note || 'Бүртгэл зөвхөн энэ төхөөрөмж дээр хадгалагдаж байна.');
+  setBanner(note || '');
   render();
 }
 async function startCloud() {
@@ -367,6 +367,7 @@ function vStuds() {
     return `<button class="stud" data-herd="${esc(s.id)}"><img src="${esc(photo(s))}" alt=""><div class="b"><div class="hn">${esc(nm(s))}</div><div class="lab">${esc(label(s))}${s.color ? ' · ' + esc(s.color) : ''}</div>
     <div class="nums"><div><b>${mares.length}</b><span>гүү</span></div><div class="g"><b>${foals.length}</b><span>${st.Y} оны унага</span></div><div><b>${m.length + 1}</b><span>нийт адуу</span></div></div></div></button>`; }).join('')}
     <button class="addstud" data-act="newstud">+ Азарга бүртгэх</button></div>
+  ${backupCard(false)}
   ${lo.length ? `<h3>Сүрэгт хамаарахгүй адуу (${lo.length})</h3><p class="mut" style="margin-top:0">Морь, агт болон азарга сонгоогүй адуу.</p><div class="chips">${lo.sort(cmp).map(k => chip(k)).join('')}</div>` : ''}
   ${demoBar()}`;
 }
@@ -460,7 +461,7 @@ function vList() {
   <div class="tools"><input id="q" type="search" placeholder="Нэр, зүс, тамга, азаргаар хайх" value="${esc(st.q)}" aria-label="Хайх">
   <select id="fc" aria-label="Ангилал"><option value="">Бүх ангилал</option>${CLS.map(c => `<option ${st.fc === c ? 'selected' : ''}>${c}</option>`).join('')}</select>
   <select id="fs" aria-label="Төлөв"><option value="alive" ${st.fs === 'alive' ? 'selected' : ''}>Одоо байгаа</option><option value="gone" ${st.fs === 'gone' ? 'selected' : ''}>Хорогдсон, зарсан</option><option value="all" ${st.fs === 'all' ? 'selected' : ''}>Бүгд</option></select></div>
-  <div class="list" id="list">${rows.map(h => `<button class="row ${existsAt(h) ? '' : 'gone'}" data-open="${esc(h.id)}"><img class="ph" src="${esc(photo(h))}" alt=""><span class="sx ${h.sex}" title="${sexOf(h)}"></span><span style="flex:1"><span class="hn" style="display:block">${esc(nm(h))}</span><span class="lab">${esc(label(h))} · ${esc(h.birthYear)} он${h.color ? ' · ' + esc(h.color) : ''}${H(h.herdId) && h.herdId !== h.id ? ' · ' + esc(nm(H(h.herdId))) : ''}${existsAt(h) ? '' : ' · ' + esc(STATUS[h.status] || '')}</span></span></button>`).join('') || '<p class="mut">Олдсонгүй.</p>'}</div>`;
+  <div class="list" id="list">${rows.map(h => `<button class="row ${existsAt(h) ? '' : 'gone'}" data-open="${esc(h.id)}"><img class="ph" src="${esc(photo(h))}" alt=""><span class="sx ${h.sex}" title="${sexOf(h)}"></span><span style="flex:1"><span class="hn" style="display:block">${esc(nm(h))}</span><span class="lab">${esc(label(h))} · ${esc(h.birthYear)} он${h.color ? ' · ' + esc(h.color) : ''}${H(h.herdId) && h.herdId !== h.id ? ' · ' + esc(nm(H(h.herdId))) : ''}${existsAt(h) ? '' : ' · ' + esc(STATUS[h.status] || '')}</span></span></button>`).join('') || '<p class="mut">Олдсонгүй.</p>'}</div>${backupCard(true)}`;
 }
 
 /* One horse */
@@ -602,6 +603,43 @@ async function makeDemo() {
 
 
 
+/* ---------- backup ---------- */
+const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
+const ymd = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+function backupCard(always) {
+  if (S.mode !== 'local' || !idb) return '';
+  const last = +lsGet('aduu-backup') || 0, days = last ? Math.floor((Date.now() - last) / 864e5) : null;
+  if (!always && (!S.horses.size || (days !== null && days < 7))) return '';
+  return `<div class="card noprint" style="margin:20px 0;display:flex;gap:12px;align-items:center;flex-wrap:wrap"><span style="flex:1 1 260px"><b>Мэдээллээ нөөцлөөрэй.</b> Бүртгэл зөвхөн энэ төхөөрөмжийн хөтөч дотор хадгалагдаж байна. ${last ? 'Сүүлд ' + ymd(new Date(last)) + '-нд нөөцөлсөн.' : 'Одоогоор нөөцлөөгүй байна.'} Нөөц файлаа Google Drive эсвэл флаш дээр хадгална уу.</span>
+  <button class="btn pri" data-act="backup">Нөөцлөх</button><label class="btn" style="cursor:pointer">Нөөцөөс сэргээх<input type="file" accept=".json,application/json" hidden data-act="restorefile"></label></div>`;
+}
+const blobToData = b => new Promise(r => { const f = new FileReader(); f.onload = () => r(f.result); f.readAsDataURL(b); });
+function dataToBlob(u) { const [h, d] = u.split(','); const bin = atob(d); const a = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i); return new Blob([a], {type:(h.match(/data:([^;]+)/) || [])[1] || 'image/jpeg'}); }
+async function doBackup() {
+  toast('Нөөц бэлдэж байна…', 30000);
+  const photos = {};
+  for (const h of all()) for (const p of h.photos || []) { if (photos[p]) continue; const b = await tx('photos', 'readonly', s => s.get(p)); if (b) photos[p] = await blobToData(b); }
+  const data = {app:'aduu-burtgel', version:1, exported:new Date().toISOString(), horses:all(), photos};
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(data)], {type:'application/json'}));
+  a.download = 'aduu-noots-' + ymd(new Date()) + '.json';
+  document.body.appendChild(a); a.click(); a.remove();
+  lsSet('aduu-backup', Date.now());
+  toast(`${data.horses.length} адуу, ${Object.keys(photos).length} зураг нөөцлөгдлөө`, 4000); render();
+}
+async function doRestore(file) {
+  let data; try { data = JSON.parse(await file.text()); } catch (e) { return toast('Энэ файлыг уншиж чадсангүй.'); }
+  if (!data || data.app !== 'aduu-burtgel' || !Array.isArray(data.horses)) return toast('Энэ нь адууны бүртгэлийн нөөц файл биш байна.');
+  const add = data.horses.filter(h => !H(h.id)).length;
+  ask(`Нөөц файлд ${data.horses.length} адуу байна (${(data.exported || '').slice(0, 10)}). ${add} нь шинэ, ${data.horses.length - add} нь одоо байгаа бүртгэлийг нөөцөд байгаагаар нь солино. Таны энд шинээр нэмсэн бусад адуу хэвээр үлдэнэ. Үргэлжлүүлэх үү?`, async () => {
+    busy = true; toast('Сэргээж байна…', 60000);
+    for (const [id, u] of Object.entries(data.photos || {})) { try { const b = dataToBlob(u); await tx('photos', 'readwrite', s => s.put(b, id)); S.urls.set(id, URL.createObjectURL(b)); } catch (e) {} }
+    for (const h of data.horses) if (h && h.id) await save(h);
+    busy = false; render(); toast(data.horses.length + ' адуу сэргээгдлээ', 4000);
+  }, 'Тийм, сэргээ');
+}
+
 /* ---------- sold / died ---------- */
 function outForm(h) {
   formKind = 'out'; draft = null;
@@ -625,8 +663,8 @@ async function saveOut() {
 }
 
 /* ---------- confirm dialog ---------- */
-function ask(text, yes) {
-  $('sheet').innerHTML = `<h2>Итгэлтэй байна уу?</h2><p>${esc(text)}</p><div class="acts r"><button class="btn" data-act="close">Болих</button><button class="btn pri" id="yes" style="background:var(--bad)">Тийм, устга</button></div>`;
+function ask(text, yes, ok) {
+  $('sheet').innerHTML = `<h2>Итгэлтэй байна уу?</h2><p>${esc(text)}</p><div class="acts r"><button class="btn" data-act="close">Болих</button><button class="btn pri" id="yes" ${ok ? '' : 'style="background:var(--bad);border-color:var(--bad)"'}>${esc(ok || 'Тийм, устга')}</button></div>`;
   $('modal').classList.add('on');
   $('yes').onclick = async () => { $('yes').disabled = true; await yes(); $('modal').classList.remove('on'); };
 }
@@ -657,6 +695,7 @@ document.addEventListener('change', async e => {
     for (const f of t.files) { const id = await addPhoto(f); if (id) { newPhotos.push(id); const im = document.createElement('img'); im.src = url(id); im.alt = ''; $('prev') && $('prev').appendChild(im); } }
     t.value = '';
   }
+  if (t.dataset.act === 'restorefile') { if (t.files[0]) doRestore(t.files[0]); t.value = ''; return; }
   if (t.dataset.act === 'addphoto') {
     const h = H(t.dataset.id); if (!h) return; const add = [];
     toast('Зураг хуулж байна…', 20000);
@@ -682,6 +721,7 @@ document.addEventListener('click', async e => {
     if (act === 'tree') { st.tree = !st.tree; render(); return; }
     if (act === 'edit' && h) return openForm(h);
     if (act === 'out') return outForm(h);
+    if (act === 'backup') return doBackup();
     if (act === 'saveout') return saveOut();
     if (act === 'restore' && h) { await save({...h, status:'alive', statusYear:'', statusNote:''}); toast('«Байгаа» болголоо'); return; }
     if (act === 'foal') return foal(id);
